@@ -508,7 +508,7 @@ bpress(XEvent *e)
 			return;
 		}
 		if (!tisaltscreen()) {
-			a.i = 1;
+			a.i = 3;
 			if (btn == Button4) {
 				kscrollup(&a);
 			} else {
@@ -517,8 +517,9 @@ bpress(XEvent *e)
 			/* keep a selection being dragged under the pointer */
 			if (buttons & 1)
 				mousesel(e, 0);
+			return;
 		}
-		return;
+		/* no history here: mshortcuts has what to send the program */
 	}
 
 	if (1 <= btn && btn <= 11)

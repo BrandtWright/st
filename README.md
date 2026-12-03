@@ -21,6 +21,8 @@ message has the full address, and says what was changed or placed by hand.
 | underline | Curly and coloured underlines | Mine, instead of `undercurl` |
 | externalpipe | Gives the text to another program | `externalpipe/st-externalpipe-0.8.5.diff` |
 | settings | Font, colours and keys, in `config.def.h` | Mine |
+| wheel | Scrolls three lines, and works in `less` and `man` too | Mine, on top of scrollback |
+| more settings | Words, margin and font, in `config.def.h` | Mine |
 
 Use the *extended* scrollback patch: the basic one clears the history when the
 window is resized. After a resize, the line being typed may keep a break at the
