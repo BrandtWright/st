@@ -1590,6 +1590,39 @@ xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, int x
 }
 
 void
+xdrawunderline(const Color *fg, Glyph base, int x, int y, int width, int height)
+{
+	Color col;
+	XRenderColor rgb;
+	uint32_t c = base.ucolor - 1;
+	int i, pos, amp, thick = MAX(1, win.ch / 20);
+
+	if (base.ucolor && IS_TRUECOL(c)) {
+		rgb.alpha = 0xffff;
+		rgb.red = TRUERED(c);
+		rgb.green = TRUEGREEN(c);
+		rgb.blue = TRUEBLUE(c);
+		XftColorAllocValue(xw.dpy, xw.vis, xw.cmap, &rgb, &col);
+		fg = &col;
+	} else if (base.ucolor) {
+		fg = &dc.col[c];
+	}
+
+	/* how far the wave goes down, staying inside the cell */
+	amp = MIN(height - thick, MAX(2, win.ch / 8));
+	if (base.ustyle != 3 || amp < 1) {
+		XftDrawRect(xw.draw, fg, x, y, width, thick);
+		return;
+	}
+	/* by the window's position, so that neighbouring words line up */
+	for (i = x; i < x + width; i++) {
+		pos = i % (2 * amp);
+		XftDrawRect(xw.draw, fg, i, y + (pos < amp ? pos : 2 * amp - pos),
+				1, thick);
+	}
+}
+
+void
 xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, int y, int charlen, int dmode)
 {
 	int winx = borderpx + x * win.cw, winy = borderpx + y * win.ch,
@@ -1709,8 +1742,8 @@ xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, i
 
 		/* Render underline and strikethrough. */
 		if (base.mode & ATTR_UNDERLINE) {
-			XftDrawRect(xw.draw, fg, winx, winy + dc.font.ascent * chscale + 1,
-					width, 1);
+			xdrawunderline(fg, base, winx, winy + dc.font.ascent * chscale + 1,
+					width, win.ch - dc.font.ascent * chscale - 1);
 		}
 
 		if (base.mode & ATTR_STRUCK) {

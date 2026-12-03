@@ -13,7 +13,9 @@
 #define LIMIT(x, a, b)		(x) = (x) < (a) ? (a) : (x) > (b) ? (b) : (x)
 #define ATTRCMP(a, b)		(((a).mode & (~ATTR_WRAP)) != ((b).mode & (~ATTR_WRAP)) || \
 				(a).fg != (b).fg || \
-				(a).bg != (b).bg)
+				(a).bg != (b).bg || \
+				(((a).mode & ATTR_UNDERLINE) && \
+				((a).ustyle != (b).ustyle || (a).ucolor != (b).ucolor)))
 #define TIMEDIFF(t1, t2)	((t1.tv_sec-t2.tv_sec)*1000 + \
 				(t1.tv_nsec-t2.tv_nsec)/1E6)
 #define MODBIT(x, set, bit)	((set) ? ((x) |= (bit)) : ((x) &= ~(bit)))
@@ -72,6 +74,8 @@ typedef struct {
 	ushort mode;      /* attribute flags */
 	uint32_t fg;      /* foreground  */
 	uint32_t bg;      /* background  */
+	uint32_t ucolor;  /* underline colour plus one, 0 for the text's */
+	ushort ustyle;    /* underline style: 3 is curly, others straight */
 } Glyph;
 
 typedef Glyph *Line;

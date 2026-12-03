@@ -139,6 +139,7 @@ typedef struct {
 	char priv;
 	int arg[ESC_ARG_SIZ];
 	int narg;              /* nb of args */
+	char sub[ESC_ARG_SIZ]; /* whether a colon came before the arg */
 	char mode[2];
 } CSIEscape;
 
@@ -1660,7 +1661,7 @@ csiparse(void)
 {
 	char *p = csiescseq.buf, *np;
 	long int v;
-	int sep = ';'; /* colon or semi-colon, but not both */
+	char sub = 0;
 
 	csiescseq.narg = 0;
 	if (*p == '?') {
@@ -1676,12 +1677,12 @@ csiparse(void)
 			v = 0;
 		if (v == LONG_MAX || v == LONG_MIN)
 			v = -1;
+		csiescseq.sub[csiescseq.narg] = sub;
 		csiescseq.arg[csiescseq.narg++] = v;
 		p = np;
-		if (sep == ';' && *p == ':')
-			sep = ':'; /* allow override to colon once */
-		if (*p != sep || csiescseq.narg == ESC_ARG_SIZ)
+		if ((*p != ';' && *p != ':') || csiescseq.narg == ESC_ARG_SIZ)
 			break;
+		sub = *p == ':';
 		p++;
 	}
 	csiescseq.mode[0] = *p++;
@@ -1837,6 +1838,9 @@ tdefcolor(const int *attr, int *npar, int l)
 
 	switch (attr[*npar + 1]) {
 	case 2: /* direct color in RGB space */
+		/* 38:2:COLORSPACE:r:g:b, the colour space being ignored */
+		if (*npar + 5 < l && csiescseq.sub[*npar + 5])
+			(*npar)++;
 		if (*npar + 4 >= l) {
 			fprintf(stderr,
 				"erresc(38): Incorrect number of parameters (%d)\n",
@@ -1899,6 +1903,8 @@ tsetattr(const int *attr, int l)
 				ATTR_STRUCK     );
 			term.c.attr.fg = defaultfg;
 			term.c.attr.bg = defaultbg;
+			term.c.attr.ucolor = 0;
+			term.c.attr.ustyle = 0;
 			break;
 		case 1:
 			term.c.attr.mode |= ATTR_BOLD;
@@ -1911,6 +1917,12 @@ tsetattr(const int *attr, int l)
 			break;
 		case 4:
 			term.c.attr.mode |= ATTR_UNDERLINE;
+			term.c.attr.ustyle = 1;
+			if (i + 1 < l && csiescseq.sub[i + 1]) {
+				term.c.attr.ustyle = attr[++i];
+				if (term.c.attr.ustyle == 0)
+					term.c.attr.mode &= ~ATTR_UNDERLINE;
+			}
 			break;
 		case 5: /* slow blink */
 			/* FALLTHROUGH */
@@ -1962,10 +1974,11 @@ tsetattr(const int *attr, int l)
 			term.c.attr.bg = defaultbg;
 			break;
 		case 58:
-			/* This starts a sequence to change the color of
-			 * "underline" pixels. We don't support that and
-			 * instead eat up a following "5;n" or "2;r;g;b". */
-			tdefcolor(attr, &i, l);
+			if ((idx = tdefcolor(attr, &i, l)) >= 0)
+				term.c.attr.ucolor = idx + 1;
+			break;
+		case 59:
+			term.c.attr.ucolor = 0;
 			break;
 		default:
 			if (BETWEEN(attr[i], 30, 37)) {
