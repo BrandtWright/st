@@ -1182,7 +1182,12 @@ sigchld(int a)
 	int stat;
 	pid_t p;
 
-	if ((p = waitpid(pid, &stat, WNOHANG)) < 0)
+	/* externalpipe's children end here too: st only ends with its shell */
+	do {
+		p = waitpid(-1, &stat, WNOHANG);
+	} while (p > 0 && p != pid);
+
+	if (p < 0 && errno != ECHILD)
 		die("waiting for pid %hd failed: %s\n", pid, strerror(errno));
 
 	if (pid != p)
@@ -1222,6 +1227,7 @@ stty(char **args)
 int
 ttynew(const char *line, char *cmd, const char *out, char **args)
 {
+	struct sigaction sa;
 	int m, s;
 
 	if (out) {
@@ -1270,12 +1276,15 @@ ttynew(const char *line, char *cmd, const char *out, char **args)
 		break;
 	default:
 #ifdef __OpenBSD__
-		if (pledge("stdio rpath tty proc", NULL) == -1)
+		if (pledge("stdio rpath tty proc exec", NULL) == -1)
 			die("pledge\n");
 #endif
 		close(s);
 		cmdfd = m;
-		signal(SIGCHLD, sigchld);
+		sa.sa_handler = sigchld;
+		sa.sa_flags = SA_RESTART;
+		sigemptyset(&sa.sa_mask);
+		sigaction(SIGCHLD, &sa, NULL);
 		break;
 	}
 	return cmdfd;
@@ -2565,6 +2574,61 @@ strparse(void)
 			return;
 		*p++ = '\0';
 	}
+}
+
+void
+externalpipe(const Arg *arg)
+{
+	int to[2];
+	char buf[UTF_SIZ];
+	void (*oldsigpipe)(int);
+	Line line;
+	Glyph *bp, *end;
+	int len, n, newline;
+
+	if (pipe(to) == -1)
+		return;
+
+	switch (fork()) {
+	case -1:
+		close(to[0]);
+		close(to[1]);
+		return;
+	case 0:
+		dup2(to[0], STDIN_FILENO);
+		close(to[0]);
+		close(to[1]);
+		execvp(((char **)arg->v)[0], (char **)arg->v);
+		fprintf(stderr, "st: execvp %s\n", ((char **)arg->v)[0]);
+		perror("failed");
+		exit(0);
+	}
+
+	close(to[0]);
+	/* ignore sigpipe for now, in case child exists early */
+	oldsigpipe = signal(SIGPIPE, SIG_IGN);
+	newline = 0;
+	/* the whole scrollback, then the screen */
+	for (n = -sb.len; n < term.row; n++) {
+		line = n < 0 ? sb_get(n + sb.len) : term.line[n];
+		len = tlinelen(line);
+		for (bp = line, end = line + len; bp < end; ++bp) {
+			if (bp->mode & ATTR_WDUMMY)
+				continue;
+			if (xwrite(to[1], buf, utf8encode(bp->u, buf)) < 0)
+				break;
+		}
+		if ((newline = len > 0 && (line[len - 1].mode & ATTR_WRAP)))
+			continue;
+		if (xwrite(to[1], "\n", 1) < 0)
+			break;
+		newline = 0;
+	}
+	if (newline)
+		(void)xwrite(to[1], "\n", 1);
+	close(to[1]);
+	/* restore */
+	signal(SIGPIPE, oldsigpipe);
 }
 
 void
