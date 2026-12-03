@@ -60,6 +60,7 @@ static void zoom(const Arg *);
 static void zoomabs(const Arg *);
 static void zoomreset(const Arg *);
 static void ttysend(const Arg *);
+static void chgalpha(const Arg *);
 
 /* config.h for applying patches and the configuration. */
 #include "config.h"
@@ -1207,6 +1208,9 @@ xinit(int cols, int rows)
 	usedfont = (opt_font == NULL)? font : opt_font;
 	xloadfonts(usedfont, 0);
 
+	/* Backup default alpha value */
+	alpha_def = alpha;
+
 	/* colors */
 	xw.cmap = XCreateColormap(xw.dpy, parent, xw.vis, None);
 	xloadcols();
@@ -1299,6 +1303,21 @@ xinit(int cols, int rows)
 		xsel.xtarget = XA_STRING;
 
 	boxdraw_xinit(xw.dpy, xw.cmap, xw.draw, xw.vis);
+}
+
+void
+chgalpha(const Arg *arg)
+{
+	if (arg->f == 0.0f)
+		alpha = alpha_def;
+	else
+		alpha += 0.1f * arg->f;
+	LIMIT(alpha, 0.1f, 1.0f);
+
+	xloadcols();
+	/* Required to remove artifacting from borderpx */
+	cresize(0, 0);
+	redraw();
 }
 
 void
