@@ -142,23 +142,38 @@ Print the full screen to the
 Print the selection to the
 .I iofile.
 .TP
-.B Ctrl-Shift-Page Up
-Increase font size.
+.B Alt-Shift-b / Alt-Shift-f
+Scroll up / down a line. The mouse wheel does too.
 .TP
-.B Ctrl-Shift-Page Down
-Decrease font size.
+.B Alt-Shift-u / Alt-Shift-d
+Scroll up / down a page.
 .TP
-.B Ctrl-Shift-Home
-Reset to default font size.
+.B Alt-Shift-k / Alt-Shift-j
+Increase / decrease the font size.
 .TP
-.B Ctrl-Shift-y
-Paste from primary selection (middle mouse button).
+.B Alt-Shift-=
+Reset the font size.
 .TP
-.B Ctrl-Shift-c
-Copy the selected text to the clipboard selection.
+.B Alt-Shift-c
+Copy the selected text to the clipboard.
 .TP
-.B Ctrl-Shift-v
-Paste from the clipboard selection.
+.B Alt-Shift-v
+Paste from the clipboard.
+.TP
+.B Alt-Shift-w
+Choose a link from the screen or its history, and open it.
+.TP
+.B Alt-Shift-y
+Choose a link, and copy it.
+.TP
+.B Alt-Shift-o
+Choose a command, and copy its output.
+.TP
+.B Alt-Shift-a / Alt-Shift-s
+Make the window more / less opaque.
+.TP
+.B Shift-Insert
+Paste from the primary selection.
 .SH CUSTOMIZATION
 .B st
 can be customized by creating a custom config.h and (re)compiling the source

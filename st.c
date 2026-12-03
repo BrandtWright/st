@@ -2785,19 +2785,29 @@ kscroll(const Arg *arg)
 	redraw();
 }
 
+/* -1 is a page, less one line */
+static int
+sb_lines(int n)
+{
+	return n < 0 ? MAX(1, term.row + n) : n;
+}
+
 void
 kscrolldown(const Arg *arg)
 {
 	Arg a;
 
-	a.i = -arg->i;
+	a.i = -sb_lines(arg->i);
 	kscroll(&a);
 }
 
 void
 kscrollup(const Arg *arg)
 {
-	kscroll(arg);
+	Arg a;
+
+	a.i = sb_lines(arg->i);
+	kscroll(&a);
 }
 
 void
