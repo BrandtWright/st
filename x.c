@@ -827,7 +827,9 @@ xloadcolor(int i, const char *name, Color *ncolor)
 	XRenderColor color = { .alpha = 0xffff };
 
 	if (!name) {
-		if (BETWEEN(i, 16, 255)) { /* 256 color */
+		/* 16 to 255 are computed, as in xterm, unless set by name: the
+		 * X resources can set the grey ramp, 232 to 255 */
+		if (BETWEEN(i, 16, 255) && !colorname[i]) { /* 256 color */
 			if (i < 6*6*6+16) { /* same colors as xterm */
 				color.red   = sixd_to_16bit( ((i-16)/36)%6 );
 				color.green = sixd_to_16bit( ((i-16)/6) %6 );

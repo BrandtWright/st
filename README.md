@@ -23,6 +23,7 @@ message has the full address, and says what was changed or placed by hand.
 | settings | Font, colours and keys, in `config.def.h` | Mine |
 | wheel | Scrolls three lines, and works in `less` and `man` too | Mine, on top of scrollback |
 | more settings | Words, margin and font, in `config.def.h` | Mine |
+| grey ramp | Colours 232 to 255 from the X resources, `st.color232` and on | Mine, on top of xresources |
 
 Use the *extended* scrollback patch: the basic one clears the history when the
 window is resized. After a resize, the line being typed may keep a break at the
