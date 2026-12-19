@@ -3234,6 +3234,17 @@ tresize(int col, int row)
 	}
 
 	/*
+	 * A few pixels more or less can leave the same columns and rows.
+	 * The text stays as it is, then: the alt screen would be rebuilt
+	 * blank, and its program, whose size hasn't changed, may not draw
+	 * it again. Only the window needs drawing.
+	 */
+	if (col == old_col && row == old_row) {
+		tfulldirt();
+		return;
+	}
+
+	/*
 	 * Reflow and truncation move text around, and the alt screen
 	 * is rebuilt from scratch. A pure height change keeps logical
 	 * rows intact (lines go through scrollback and back).
