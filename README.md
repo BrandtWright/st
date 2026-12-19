@@ -101,6 +101,10 @@ git rebase --continue
 Say in the message which file it is and what was changed by hand. The old
 message says what was needed last time.
 
+If it's the scrollback patch, the "same size" commit may no longer be needed.
+Build without it and do the full-screen check below: if the text stays, leave
+the commit out.
+
 ## Before using an update
 
 - Change the version and the files in this README.
@@ -116,6 +120,9 @@ message says what was needed last time.
 
 - In it, try: resizing with a long history, the keys, an emoji, a box such as
   `btop`'s, a spelling mistake in the editor, and the same inside tmux.
+- In tmux, with one window on the workspace, go full screen and back: the text
+  should stay. The window must change by only a few pixels, with the columns
+  and rows the same (`stty size` before and after).
 
 Then make it the main version, and build and install it:
 
